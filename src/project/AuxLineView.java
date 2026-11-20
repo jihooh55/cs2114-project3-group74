@@ -19,7 +19,7 @@ public class AuxLineView {
             }
             switch (choice.trim()) {
                 case "1":
-                    displayNowPlaying();
+                    displayNowPlaying(true);
                     break;
                 case "2":
                     addSong();
@@ -39,7 +39,7 @@ public class AuxLineView {
                     break;
                 default:
                     System.out.println(
-                        "Invalid choice. Enter 1,2,3,4,5.");
+                        "Invalid choice. Enter 1, 2, 3, 4, 5, or 6.");
                     break;
             }
         }
@@ -98,13 +98,13 @@ public class AuxLineView {
             else {
                 try {
                     durationInSec = Integer.parseInt(duration.trim());
+                    if (durationInSec <= 0) {
+                        canProceed = false;
+                        System.out.println(
+                            "Duration must be a positive whole number of seconds. Please enter a valid duration.");
+                    }
                 }
                 catch (NumberFormatException e) {
-                    canProceed = false;
-                    System.out.println(
-                        "Duration must be a positive whole number of seconds. Please enter a valid duration.");
-                }
-                if (durationInSec <= 0) {
                     canProceed = false;
                     System.out.println(
                         "Duration must be a positive whole number of seconds. Please enter a valid duration.");
@@ -133,10 +133,10 @@ public class AuxLineView {
             System.out.println("Queue is empty. Add a song first.");
             return;
         }
-        displayNowPlaying();
+        displayNowPlaying(false);
     }
 
-    private static void displayNowPlaying() {
+    private static void displayNowPlaying(boolean askToLike) {
         Song song;
         try {
             song = controller.getCurrentSong();
@@ -149,12 +149,20 @@ public class AuxLineView {
         System.out.println("Now playing: " + song.getTitle() + " by "
             + song.getArtist() + " (" + song.getDurationInSec() + " seconds)");
         System.out.print("Liked: ");
-        boolean promptStatus = false;
         if (song.getLike() == false) {
             System.out.println("🤍");
+        }
+        else {
+            System.out.println("🖤");
+        }
+        if (askToLike == false) {
+            return;
+        }
+        boolean promptStatus = false;
+        if (song.getLike() == false) {
             while (promptStatus == false) {
                 String input = prompt("Add this song to Liked? (y/n): ");
-                switch (input) {
+                switch (input.trim().toLowerCase()) {
                     case "y":
                         controller.likeSong(song, true);
                         promptStatus = true;
@@ -168,10 +176,9 @@ public class AuxLineView {
             }
         }
         else if (song.getLike() == true) {
-            System.out.println("🖤");
             while (promptStatus == false) {
                 String input = prompt("Remove this song from Liked? (y/n): ");
-                switch (input) {
+                switch (input.trim().toLowerCase()) {
                     case "y":
                         controller.likeSong(song, false);
                         promptStatus = true;

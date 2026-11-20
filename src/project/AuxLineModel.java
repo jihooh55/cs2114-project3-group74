@@ -76,6 +76,9 @@ public class AuxLineModel {
             song.setLike(true);
             likedSongs.add(song);
         }
+        else {
+            likedSongs.remove(song);
+        }
         song.setLike(liked);
     }
     
