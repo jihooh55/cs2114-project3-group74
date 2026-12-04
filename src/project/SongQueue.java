@@ -1,58 +1,49 @@
 package project;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 
-public class SongQueue<E>{
-    Node<E> head;
-    Node<E> tail;
-    int numberOfEntries;
-    
-    public SongQueue() {
-        head = null;
-        tail = null;
-        numberOfEntries = 0;
+/** A generic singly linked FIFO queue. Enqueue and dequeue are O(1). */
+public class SongQueue<E> {
+    private Node<E> head;
+    private Node<E> tail;
+    private int numberOfEntries;
+
+    /** Appends an entry to the back of the queue. */
+    public void enqueue(E entry) {
+        if (entry == null) {
+            throw new IllegalArgumentException("Queue entry cannot be null.");
+        }
+        Node<E> node = new Node<>(entry);
+        if (tail == null) { head = node; }
+        else { tail.setNext(node); }
+        tail = node;
+        numberOfEntries++;
     }
-    
-    public void enqueue(E newEntry) {
-        Node<E> newNode = new Node<>(newEntry);
-        if (head == null) {
-            head = newNode;
-            tail = newNode;
-        }
-        else {
-            tail.setNext(newNode);
-            tail = newNode;
-        }
-        numberOfEntries ++;
-    }
-    
-    public Node<E> dequeue() {
-        Node<E> removed;
-        if (numberOfEntries == 0) {
-            throw new NoSuchElementException();
-        }
-        if (numberOfEntries == 1) {
-            tail = null;
-        }
-        removed = head;
+
+    /** Removes the first entry, without exposing the linked nodes. */
+    public E dequeue() {
+        E entry = getFirst();
         head = head.getNext();
-        numberOfEntries --;
-        return removed;
+        numberOfEntries--;
+        if (head == null) { tail = null; }
+        return entry;
     }
-    
-    public int size() {
-        return numberOfEntries;
+
+    public E getFirst() {
+        if (head == null) { throw new NoSuchElementException("Queue is empty."); }
+        return head.getData();
     }
-    
-    public Node<E> getFirst() {
-        if (head == null) {
-            throw new NoSuchElementException();
+
+    public int size() { return numberOfEntries; }
+
+    /** Returns an independent list of entries in FIFO order. */
+    public List<E> toList() {
+        List<E> entries = new ArrayList<>();
+        for (Node<E> node = head; node != null; node = node.getNext()) {
+            entries.add(node.getData());
         }
-        return head;
+        return entries;
     }
-    //~ Fields ................................................................
-
-    //~ Constructors ..........................................................
-
-    //~Public  Methods ........................................................
-
 }

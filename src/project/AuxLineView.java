@@ -1,232 +1,202 @@
 package project;
+
+import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Scanner;
 
+/** Console view. Playback is simulated; no audio or automatic clock is used. */
 public class AuxLineView {
-    private static AuxLineController controller = new AuxLineController();
-    private static boolean on = true;
-    private static Scanner scanner = new Scanner(System.in);
-    
-    public static void main(String[] args) {
-        setUp();
-        System.out.println("Hello, start by queueing a song");
-        
-        while (on == true) {
+    private final AuxLineController controller = new AuxLineController();
+    private final Scanner scanner = new Scanner(System.in);
+    private boolean on = true;
+
+    public static void main(String[] args) { new AuxLineView().run(); }
+
+    private void run() {
+        System.out.println("AuxLine: shared requests with simulated playback.");
+        while (on) {
             displayMenu();
-            String choice = readUserInput();
-            if (choice == null) {
-                break;
+            String choice = readLine();
+            if (choice == null) { break; }
+            try {
+                switch (choice.trim()) {
+                    case "1": displayNowPlaying(true); break;
+                    case "2": addSong(); break;
+                    case "3": playNext(); break;
+                    case "4": displaySongs(controller.getQueuedSongs(),
+                        "Queued songs:", "Queue is empty. Add a song first."); break;
+                    case "5": displaySongs(controller.getLikedSongs(),
+                        "Your Liked songs:", "Liked is empty. Like a song first."); break;
+                    case "6": on = false; System.out.println("Goodbye!"); break;
+                    case "7": togglePlayback(); break;
+                    case "8": seek(); break;
+                    case "9": sessionFile(false); break;
+                    case "10": sessionFile(true); break;
+                    default: System.out.println("Invalid choice. Enter 1 through 10.");
+                }
             }
-            switch (choice.trim()) {
-                case "1":
-                    displayNowPlaying(true);
-                    break;
-                case "2":
-                    addSong();
-                    break;
-                case "3":
-                    playNext();
-                    break;
-                case "4":
-                    viewQueue();
-                    break;
-                case "5":
-                    viewLiked();
-                    break;
-                case "6":
-                    on = false;
-                    System.out.println("Goodbye!");
-                    break;
-                default:
-                    System.out.println(
-                        "Invalid choice. Enter 1, 2, 3, 4, 5, or 6.");
-                    break;
+            catch (IllegalArgumentException | IllegalStateException e) {
+                System.out.println(e.getMessage());
+            }
+            catch (IOException e) {
+                System.out.println("Session file could not be saved or restored. "
+                    + "Check the path and file contents.");
             }
         }
     }
-    
-    private static void setUp() {
-        controller = new AuxLineController();
-        on = true;
-        scanner = new Scanner(System.in);
-    }
-    
-    private static void displayMenu() {
+
+    private void displayMenu() {
         System.out.println("-----OPTIONS-----");
-        System.out.println("1. View the currently playing song");
+        System.out.println("1. View the currently playing song / Like or Unlike");
         System.out.println("2. Add a song to queue");
-        System.out.println("3. Play next song in queue");
+        System.out.println("3. Play next song in queue (Skip)");
         System.out.println("4. View queue");
         System.out.println("5. View Liked");
         System.out.println("6. Exit");
+        System.out.println("7. Play / Pause");
+        System.out.println("8. Seek");
+        System.out.println("9. Save session");
+        System.out.println("10. Restore session (replaces current session)");
     }
-    
-    private static String readUserInput() {
+
+    private String readLine() {
         if (!scanner.hasNextLine()) {
             on = false;
+            System.out.println("Input ended. Goodbye!");
             return null;
         }
         return scanner.nextLine();
     }
 
-    private static void addSong() {
-        String title = prompt("Song title (required):");
-        while (title != null && title.trim().isEmpty()) {
-            System.out.println("Song title cannot be empty");
-            title = prompt("Song title (required):");
-        }
-        String artist = prompt("Artist (required):");
-        while (artist.isEmpty()) {
-            System.out.println("Artist name cannot be empty");
-            artist = prompt("Artist (required):");
-        }
-        String album = prompt("Album (optional):");
-        
-        String genre = prompt("Genre (optional):");       
-      
-        int durationInSec = 0;
-        boolean canProceed = false;
-        
-        String duration = prompt("Duration in seconds (required):");
-        
-        while (canProceed == false) {
-            canProceed = true;
-            if (duration.isEmpty()) {
-                canProceed = false;
-                System.out.println("Duration cannot be empty");
-            }
-            else {
-                try {
-                    durationInSec = Integer.parseInt(duration.trim());
-                    if (durationInSec <= 0) {
-                        canProceed = false;
-                        System.out.println(
-                            "Duration must be a positive whole number of seconds. Please enter a valid duration.");
-                    }
-                }
-                catch (NumberFormatException e) {
-                    canProceed = false;
-                    System.out.println(
-                        "Duration must be a positive whole number of seconds. Please enter a valid duration.");
-                }
-            }
-            if (canProceed == false) {
-                duration = prompt("Duration in seconds (required):");
-            }
-            else {
-
-                durationInSec = Integer.parseInt(duration.trim());
-            }
-        }
-        
-        controller.addSong(title, artist, album, genre, durationInSec);
-        System.out.println("Song added to queue successfully.");
-    }
-
-    private static String prompt(String message) {
+    private String prompt(String message) {
         System.out.println(message);
-        return readUserInput();
+        return readLine();
     }
-    
-    private static void playNext() {
-        if (controller.playNext() == null) {
-            System.out.println("Queue is empty. Add a song first.");
+
+    private String text(String label, boolean required) {
+        while (on) {
+            String value = prompt(label + (required ? " (required):" : " (optional):"));
+            if (value == null) { return null; }
+            value = value.trim();
+            if (required && value.isEmpty()) {
+                System.out.println(label + " is required.");
+            }
+            else if (value.length() > 100) {
+                System.out.println(label + " must be at most 100 characters.");
+            }
+            else { return value; }
+        }
+        return null;
+    }
+
+    private Integer number(String label, int min, int max) {
+        while (on) {
+            String value = prompt(label);
+            if (value == null) { return null; }
+            try {
+                int result = Integer.parseInt(value.trim());
+                if (result >= min && result <= max) { return result; }
+            }
+            catch (NumberFormatException e) { /* Ask again below. */ }
+            System.out.println("Enter a whole number between " + min + " and " + max + ".");
+        }
+        return null;
+    }
+
+    private void addSong() {
+        if (controller.getQueuedSongs().size() >= AuxLineModel.MAX_REQUESTS) {
+            System.out.println("Queue limit is 100 waiting requests.");
             return;
         }
-        displayNowPlaying(false);
+        String title = text("Song title", true);
+        if (title == null) { return; }
+        String artist = text("Artist", true);
+        if (artist == null) { return; }
+        String album = text("Album", false);
+        if (album == null) { return; }
+        String genre = text("Genre", false);
+        if (genre == null) { return; }
+        Integer duration = number("Duration in seconds (required):", 1, Integer.MAX_VALUE);
+        if (duration == null) { return; }
+        String requester = text("Requester", false);
+        if (requester == null) { return; }
+        controller.addSong(title, artist, album, genre, duration, requester);
+        System.out.println("Song added to queue.");
     }
 
-    private static void displayNowPlaying(boolean askToLike) {
-        Song song;
-        try {
-            song = controller.getCurrentSong();
+    private void playNext() {
+        if (controller.playNext() == null) {
+            System.out.println("Queue is empty. Add a song first.");
         }
-        catch (NullPointerException e) {
+        else { displayNowPlaying(false); }
+    }
+
+    private String details(Song song) {
+        return song.getTitle() + " by " + song.getArtist() + " ("
+            + song.getDurationInSec() + " seconds)"
+            + (song.getRequester().isEmpty() ? "" : " | Requested by: " + song.getRequester());
+    }
+
+    private void displayNowPlaying(boolean askToLike) {
+        Song song = controller.getCurrentSong();
+        if (song == null) {
             System.out.println("No song is being played currently.");
             return;
         }
-        song = controller.getCurrentSong();
-        System.out.println("Now playing: " + song.getTitle() + " by "
-            + song.getArtist() + " (" + song.getDurationInSec() + " seconds)");
-        System.out.print("Liked: ");
-        if (song.getLike() == false) {
-            System.out.println("🤍");
-        }
-        else {
-            System.out.println("🖤");
-        }
-        if (askToLike == false) {
-            return;
-        }
-        boolean promptStatus = false;
-        if (song.getLike() == false) {
-            while (promptStatus == false) {
-                String input = prompt("Add this song to Liked? (y/n): ");
-                switch (input.trim().toLowerCase()) {
-                    case "y":
-                        controller.likeSong(song, true);
-                        promptStatus = true;
-                        break;
-                    case "n":
-                        promptStatus = true;
-                        break;
-                    default:
-                        System.out.println("Please enter valid value (y for yes, add / n for no");
-                }
+        System.out.println("Now playing: " + details(song));
+        System.out.println("Playback: " + (controller.isPlaying() ? "Playing" : "Paused")
+            + " | Position: " + controller.getPositionInSec() + " seconds");
+        System.out.println("Liked: " + (song.getLike() ? "Yes" : "No"));
+        if (!askToLike) { return; }
+        while (on) {
+            String answer = prompt(song.getLike()
+                ? "Remove this song from Liked? (y/n):" : "Add this song to Liked? (y/n):");
+            if (answer == null) { return; }
+            if (answer.trim().equalsIgnoreCase("n")) { return; }
+            if (answer.trim().equalsIgnoreCase("y")) {
+                controller.likeSong(song, !song.getLike());
+                System.out.println(song.getLike() ? "Song liked." : "Song unliked.");
+                return;
             }
-        }
-        else if (song.getLike() == true) {
-            while (promptStatus == false) {
-                String input = prompt("Remove this song from Liked? (y/n): ");
-                switch (input.trim().toLowerCase()) {
-                    case "y":
-                        controller.likeSong(song, false);
-                        promptStatus = true;
-                        break;
-                    case "n":
-                        promptStatus = true;
-                        break;
-                    default:
-                        System.out.println("Please enter valid value (y for yes, remove / n for no");
-                }
-            }
+            System.out.println("Enter y or n.");
         }
     }
 
-    private static void viewQueue() {
-        List<Song> songs = controller.getQueuedSongs();
-        if (songs.isEmpty()) {
-            System.out.println("Queue is empty. Add a song first.");
-            return;
-        }
-        System.out.println("Queued songs:");
+    private void displaySongs(List<Song> songs, String heading, String empty) {
+        if (songs.isEmpty()) { System.out.println(empty); return; }
+        System.out.println(heading);
         for (int i = 0; i < songs.size(); i++) {
             Song song = songs.get(i);
-            System.out.print((i + 1) + ". " + song.getTitle() + " by "
-                + song.getArtist() + " (" + song.getDurationInSec()
-                + " seconds)   ");
-            if (song.getLike() == true) {
-                System.out.println("🖤");
-            }
-            else if (song.getLike() == false) {
-                System.out.println("🤍");
-            }
-        }
-    }
-    
-    private static void viewLiked() {
-        List<Song> liked = controller.getLikedSongs();
-        if (liked.isEmpty()) {
-            System.out.println("Liked is empty. Like a song first.");
-            return;
-        }
-        System.out.println("Your Liked songs:");
-        for (int i = 0; i < liked.size(); i++) {
-            Song song = liked.get(i);
-            System.out.println((i + 1) + ". " + song.getTitle() + " by "
-                + song.getArtist() + " (" + song.getDurationInSec()
-                + " seconds)");
+            System.out.println((i + 1) + ". " + details(song)
+                + (song.getLike() ? " | Liked" : ""));
         }
     }
 
+    private void togglePlayback() {
+        if (controller.isPlaying()) { controller.pause(); }
+        else { controller.play(); }
+        displayNowPlaying(false);
+    }
+
+    private void seek() {
+        Song current = controller.getCurrentSong();
+        if (current == null) {
+            System.out.println("No song is being played currently.");
+            return;
+        }
+        Integer position = number("Seek to seconds:", 0, current.getDurationInSec());
+        if (position == null) { return; }
+        controller.seek(position);
+        displayNowPlaying(false);
+    }
+
+    private void sessionFile(boolean restore) throws IOException {
+        String path = prompt("Session file path (blank for auxline-session.dat):");
+        if (path == null) { return; }
+        path = path.trim().isEmpty() ? "auxline-session.dat" : path.trim();
+        if (restore) { controller.restoreSession(Paths.get(path)); }
+        else { controller.saveSession(Paths.get(path)); }
+        System.out.println(restore ? "Session restored." : "Session saved.");
+    }
 }

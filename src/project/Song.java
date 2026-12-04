@@ -1,159 +1,80 @@
 package project;
 
-/**
- * // -------------------------------------------------------------------------
- * /**
- * Methods for the Song class
- * 
- * @author
- * @version Nov 12, 2026
- */
+import java.util.Objects;
+
+/** Song details and the requester for one queue entry. */
 public class Song {
     private final String title;
     private final String artist;
     private final String album;
     private final String genre;
     private final int durationInSec;
+    private final String requester;
     private boolean like;
 
-    /**
-     * Constructor for a Song object
-     * Sets everything null/0 except title
-     * 
-     * @param title
-     *            The title of the Song object
-     */
+    /** Convenience constructor for a title-only model example. */
     public Song(String title) {
-        this.title = title;
-        this.artist = null;
-        this.album = null;
-        this.genre = null;
-        this.durationInSec = 0;
-        this.like = false;
+        this(title, "Unknown", "", "", 1, "");
     }
 
-
-    /**
-     * Constructor for a Song object
-     * Initializes every field except like, which is initialized to false by
-     * default
-     * 
-     * @param title
-     *            The title of the Song object
-     * @param artist
-     *            The name of the artist of the Song object
-     * @param album
-     *            The name of the album of the Song object
-     * @param genre
-     *            The genre of the Song object
-     * @param durationInSec
-     *            The duration of the Song object
-     */
-    public Song(
-        String title,
-        String artist,
-        String album,
-        String genre,
+    /** Creates a song with no requester name. */
+    public Song(String title, String artist, String album, String genre,
         int durationInSec) {
-        this.title = title;
-        this.artist = artist;
-        this.album = album;
-        this.genre = genre;
+        this(title, artist, album, genre, durationInSec, "");
+    }
+
+    /** Creates a validated song request. Optional fields may be null. */
+    public Song(String title, String artist, String album, String genre,
+        int durationInSec, String requester) {
+        this.title = checkedText(title, true, "Song title");
+        this.artist = checkedText(artist, true, "Artist");
+        this.album = checkedText(album, false, "Album");
+        this.genre = checkedText(genre, false, "Genre");
+        this.requester = checkedText(requester, false, "Requester");
+        if (durationInSec <= 0) {
+            throw new IllegalArgumentException(
+                "Duration must be a positive whole number of seconds.");
+        }
         this.durationInSec = durationInSec;
-        this.like = false;
     }
 
-
-    /**
-     * Returns the song's title
-     * 
-     * @return
-     *         This Song object's title field
-     */
-    public String getTitle() {
-        return this.title;
+    private static String checkedText(String text, boolean required,
+        String name) {
+        String result = text == null ? "" : text.trim();
+        if (required && result.isEmpty()) {
+            throw new IllegalArgumentException(name + " is required.");
+        }
+        if (result.length() > 100) {
+            throw new IllegalArgumentException(name
+                + " must be at most 100 characters.");
+        }
+        return result;
     }
 
+    public String getTitle() { return title; }
+    public String getArtist() { return artist; }
+    public String getAlbum() { return album; }
+    public String getgenre() { return genre; }
+    public String getGenre() { return genre; }
+    public int getDurationInSec() { return durationInSec; }
+    public String getRequester() { return requester; }
+    public boolean getLike() { return like; }
 
-    /**
-     * Returns the song's artist name
-     * 
-     * @return
-     *         This Song object's artist field
-     */
-    public String getArtist() {
-        return this.artist;
-    }
+    /** Only model and persistence code in this package update like status. */
+    void setLike(boolean value) { like = value; }
 
-
-    /**
-     * Returns the song's album name
-     * 
-     * @return
-     *         This Song object's album field
-     */
-    public String getAlbum() {
-        return this.album;
-    }
-
-
-    /**
-     * Returns the song's genre
-     * 
-     * @return
-     *         This Song object's genre field
-     */
-    public String getgenre() {
-        return this.genre;
-    }
-
-
-    /**
-     * Returns the song's duration
-     * 
-     * @return
-     *         This Song object's durationInSec field
-     */
-    public int getDurationInSec() {
-        return this.durationInSec;
-    }
-
-
-    /**
-     * Sets this Song object's like value
-     * 
-     * @param value
-     *            The updated like value (true or false)
-     */
-    public void setLike(boolean value) {
-        this.like = value;
-    }
-
-
-    /**
-     * Returns the song's like value
-     * 
-     * @return
-     *         This Song object's like field
-     */
-    public boolean getLike() {
-        return this.like;
-    }
-    
-
+    /** Requester and like status do not change a song's identity. */
+    @Override
     public boolean equals(Object other) {
-        if (other == null) {
-            return false;
-        }
-        if (other == this) {
-            return true;
-        }
-        if (other.getClass() == this.getClass()) {
-            Song otherSong = (Song) other;
-            return (otherSong.getTitle().equals(this.title)
-                && otherSong.getArtist().equals(this.artist)
-                && otherSong.getDurationInSec() == this.durationInSec);
-        }
-        return false;
+        if (!(other instanceof Song)) { return false; }
+        Song song = (Song)other;
+        return durationInSec == song.durationInSec
+            && title.equals(song.title) && artist.equals(song.artist)
+            && album.equals(song.album) && genre.equals(song.genre);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, artist, album, genre, durationInSec);
     }
 }

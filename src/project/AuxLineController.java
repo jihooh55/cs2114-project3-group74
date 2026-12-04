@@ -1,80 +1,40 @@
 package project;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
+/** Routes view requests to the model and session persistence. */
 public class AuxLineController {
-    AuxLineModel model;
-    
-    //~ Fields ................................................................
-    public AuxLineController() {
-        model = new AuxLineModel();
-    }
-    //~ Constructors ..........................................................
-
-    //~Public  Methods ........................................................
+    private AuxLineModel model = new AuxLineModel();
 
     public void addSong(String title, String artist, String album,
         String genre, int durationInSec) {
-        if (title == null || title.trim().isEmpty()) {
-            throw new IllegalArgumentException("Song title is required.");
-        }
-        if (artist == null || artist.trim().isEmpty()) {
-            throw new IllegalArgumentException("Artist is required.");
-        }
-        if (durationInSec <= 0) {
-            throw new IllegalArgumentException(
-                "Duration must be a positive whole number of seconds.");
-        }
-        Song song = new Song(title.trim(), artist.trim(),
-            album == null ? "" : album.trim(),
-            genre == null ? "" : genre.trim(), durationInSec);
-        
-        List<Song> likedSongs = model.getLikedSongs();
-        for (int i = 0; i < likedSongs.size(); i ++) {
-            if (song.equals(likedSongs.get(i))) {
-                model.addToQueue(likedSongs.get(i));
-                return;
-            }
-        }
-        
-        Song current = model.getCurrentSong();
-        if (current != null && current.equals(song)) {
-            model.addToQueue(current);
-            return;
-        }
-        
-        List<Song> songQueue = model.getQueuedSongs();
-        for (int i = 0; i < songQueue.size(); i++) {
-            if (songQueue.get(i).equals(song)) {
-                model.addToQueue(songQueue.get(i));
-                return;
-            }
-        }
-        
-        model.addToQueue(song);
-    }
-    
-    public List<Song> getLikedSongs() {
-        return model.getLikedSongs();
+        addSong(title, artist, album, genre, durationInSec, "");
     }
 
-    public Song playNext() {
-        return model.playNext();
+    public void addSong(String title, String artist, String album,
+        String genre, int durationInSec, String requester) {
+        model.addToQueue(new Song(title, artist, album, genre,
+            durationInSec, requester));
     }
 
-    public Song getCurrentSong() {
-        if (model.getCurrentSong() == null) {
-            throw new NullPointerException("The queue is empty");
-        }
-        return model.getCurrentSong();
+    public Song playNext() { return model.playNext(); }
+    public Song getCurrentSong() { return model.getCurrentSong(); }
+    public List<Song> getQueuedSongs() { return model.getQueuedSongs(); }
+    public List<Song> getLikedSongs() { return model.getLikedSongs(); }
+    public void likeSong(Song song, boolean liked) { model.likeSong(song, liked); }
+    public void play() { model.play(); }
+    public void pause() { model.pause(); }
+    public void seek(int seconds) { model.seek(seconds); }
+    public boolean isPlaying() { return model.isPlaying(); }
+    public int getPositionInSec() { return model.getPositionInSec(); }
+    public void saveSession(Path path) throws IOException {
+        SessionStore.save(model, path);
     }
 
-    public List<Song> getQueuedSongs() {
-        return model.getQueuedSongs();
+    /** A failed load never replaces the existing model. */
+    public void restoreSession(Path path) throws IOException {
+        model = SessionStore.load(path);
     }
-    
-    public void likeSong(Song song, boolean like) {
-        model.likeSong(song, like);
-    }
-
 }

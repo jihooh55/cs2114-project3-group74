@@ -12,11 +12,11 @@ public class Node<E> {
     /**
      * Each node has data field
      */
-    E data;
+    private E data;
     /**
      * and next field that contains the address of the Node after
      */
-    Node<E> next;
+    private Node<E> next;
 
     /**
      * Construction method for a Node
